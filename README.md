@@ -41,23 +41,14 @@ security-misconfiguration-scanner/
 ├── config.py               # Environment-driven configuration & SSRF/rate-limit settings
 ├── Procfile                # Production Gunicorn entrypoint for Render / cloud hosting
 ├── requirements.txt        # Python dependencies (Flask, requests, reportlab, gunicorn)
-├── database/               # SQLite schema & Python data-access helpers (no .db data committed)
-│   ├── db.py
-│   └── models.py
+├── database/               # SQLite schema & data-access helpers
 ├── modules/                # Core 3-stage pipeline engines
-│   ├── module1_configuration.py
-│   ├── module2_detection.py
-│   └── module3_risk_assessment.py
 ├── scanners/               # Safe HTTP client, SSRF URL guard, TLS, headers, cookies, deep checks
 ├── reports/                # ReportLab PDF generator
 ├── templates/              # Bootstrap 5 Jinja2 HTML templates
 ├── static/                 # CSS (Dark/Light themes) & JS (Chart.js, simulator, terminal)
-├── lab/                    # Local vulnerable (:5001) & hardened (:5002) test servers
-├── tests/                  # Automated unit & integration test suite (42 tests)
 └── docs/                   # Architecture & workflow diagrams
 ```
-
-*(Note: `instance/database.db` and `instance/secret.key` are intentionally excluded via `.gitignore` and auto-created cleanly on first startup.)*
 
 ---
 
@@ -74,11 +65,6 @@ python app.py
 ```
 
 Open **http://127.0.0.1:5000** and sign in with `admin` / `Admin@123` (or override defaults via `ADMIN_USER` / `ADMIN_PASSWORD` environment variables).
-
-### Running Tests
-```bash
-python -m unittest discover -s tests -t . -v
-```
 
 ---
 

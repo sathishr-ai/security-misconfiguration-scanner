@@ -9,11 +9,12 @@ __pycache__/
 *$py.class
 
 # Local runtime & secrets (auto-created on startup)
-instance/*.db
-instance/*.sqlite
-instance/*.sqlite3
-instance/*.key
+instance/
 .env
+
+# Local-only dev/test folders (not needed for hosting)
+lab/
+tests/
 
 # OS & editor files
 .DS_Store
