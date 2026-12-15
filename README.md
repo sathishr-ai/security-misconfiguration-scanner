@@ -4,11 +4,16 @@
 
 **An automated, SSRF-protected web security auditing platform for OWASP A05:2021 misconfigurations, risk scoring, and server-ready remediation.**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://security-misconfiguration-scanner.onrender.com)
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-3.0+-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
-[![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![OWASP](https://img.shields.io/badge/OWASP-Top%2010%20Aligned-DC2626?style=for-the-badge)](https://owasp.org/Top10/)
+<br/>
+
+[![LAUNCH LIVE APP](https://img.shields.io/badge/LAUNCH%20LIVE%20APP-security--misconfiguration--scanner.onrender.com-0EA5E9?style=for-the-badge&logo=render&logoColor=white)](https://security-misconfiguration-scanner.onrender.com)
+
+<br/>
+
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.0+-000000?style=for-the-badge&logo=flask&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![OWASP](https://img.shields.io/badge/OWASP-Top%2010%20Aligned-DC2626?style=for-the-badge)
 
 [Live App](https://security-misconfiguration-scanner.onrender.com) • [Key Features](#-key-features) • [Architecture](#-system-architecture) • [Workflow](#-workflow-flowchart) • [Quick Start](#-local-setup) • [Deployment](#-cloud-deployment-render)
 
@@ -16,7 +21,8 @@
 
 ---
 
-> **Authorized Use Only:** Designed strictly for authorized security auditing and academic evaluation. All probes are safe and read-only (`GET` / `OPTIONS`), protected by strict SSRF validation and mandatory user authorization confirmation.
+> **Live Deployment:** **[https://security-misconfiguration-scanner.onrender.com](https://security-misconfiguration-scanner.onrender.com)**  
+> **Authorized Use Only:** Designed strictly for authorized security auditing. All probes are safe and read-only (`GET` / `OPTIONS`), protected by strict SSRF validation and mandatory user authorization confirmation.
 
 ---
 
