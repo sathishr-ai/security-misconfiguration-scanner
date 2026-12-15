@@ -1,0 +1,17 @@
+<svg width="340" height="54" viewBox="0 0 340 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="btnGrad" x1="0" y1="0" x2="340" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="50%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+  </defs>
+  <rect width="340" height="54" rx="27" fill="url(#btnGrad)" />
+  <circle cx="34" cy="27" r="6" fill="#A7F3D0" fill-opacity="0.4" />
+  <circle cx="34" cy="27" r="3.5" fill="#FFFFFF" />
+  <text x="178" y="33" text-anchor="middle" fill="#FFFFFF"
+        font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif"
+        font-size="15" font-weight="800" letter-spacing="0.8">
+    LAUNCH LIVE APP &#183; RENDER &#8594;
+  </text>
+</svg>

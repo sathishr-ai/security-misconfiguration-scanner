@@ -1,0 +1,40 @@
+<svg width="1000" height="240" viewBox="0 0 1000 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1000" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050B18" />
+      <stop offset="50%" stop-color="#0A192F" />
+      <stop offset="100%" stop-color="#082F49" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="50%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#1E3A5F" stroke-width="0.8" stroke-opacity="0.35" />
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="240" rx="18" fill="url(#bgGrad)" />
+  <rect width="1000" height="240" rx="18" fill="url(#grid)" />
+  <rect width="1000" height="240" rx="18" fill="url(#glow)" />
+  <rect x="1" y="1" width="998" height="238" rx="17" stroke="#1E3A5F" stroke-opacity="0.6" stroke-width="1.5" />
+
+  <!-- Shield Icon -->
+  <g transform="translate(500, 58)">
+    <path d="M0 -30 L26 -18 V4 C26 20 14 31 0 36 C-14 31 -26 20 -26 4 V-18 Z"
+          fill="#0EA5E9" fill-opacity="0.14" stroke="#38BDF8" stroke-width="2.5" stroke-linejoin="round" />
+    <path d="M-9 3 L-2 10 L11 -5" fill="none" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="500" y="142" text-anchor="middle" fill="#FFFFFF"
+        font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif"
+        font-size="40" font-weight="800" letter-spacing="-0.5">
+    SecConfig Scanner
+  </text>
+  <text x="500" y="182" text-anchor="middle" fill="#94A3B8"
+        font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif"
+        font-size="18" font-weight="500">
+    Web-Based Security Misconfiguration Detection &amp; Remediation Platform
+  </text>
+</svg>
