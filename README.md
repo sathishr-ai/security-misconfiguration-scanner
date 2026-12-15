@@ -1,61 +1,90 @@
-# Security Misconfiguration Detection & Remediation System
+<div align="center">
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?logo=render&logoColor=white)](https://security-misconfiguration-scanner.onrender.com)
-![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-3.0+-000000?logo=flask&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?logo=sqlite&logoColor=white)
-![OWASP](https://img.shields.io/badge/OWASP-Top%2010%20Aligned-red)
+# 🛡️ Security Misconfiguration Detection & Remediation System
 
-> **Live Hosted App:** https://security-misconfiguration-scanner.onrender.com
+**An automated, SSRF-protected web security auditing platform for OWASP A05:2021 misconfigurations, risk scoring, and server-ready remediation.**
 
-A web-based security auditing application built with **Python, Flask, SQLite, Bootstrap 5, Chart.js, and ReportLab** that analyzes authorized websites for **OWASP A05:2021 Security Misconfigurations**, computes a deterministic risk score (`0–100`, Grade `A+`–`F`), and generates copy-ready **Nginx / Apache** remediation code along with **PDF, JSON, and CSV** audit reports.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://security-misconfiguration-scanner.onrender.com)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.0+-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![OWASP](https://img.shields.io/badge/OWASP-Top%2010%20Aligned-DC2626?style=for-the-badge)](https://owasp.org/Top10/)
 
-> **Authorized Use Only:** Scan only systems you own or have explicit permission to test. All probes are safe and read-only (`GET` / `OPTIONS`), protected by SSRF validation and mandatory authorization confirmation.
+[Live App](https://security-misconfiguration-scanner.onrender.com) • [Key Features](#-key-features) • [Architecture](#-system-architecture) • [Workflow](#-workflow-flowchart) • [Quick Start](#-local-setup) • [Deployment](#-cloud-deployment-render)
 
----
-
-## Key Features
-
-- **3-Module Security Pipeline:**
-  1. **Website Configuration Analysis (`/module1`)** — URL & SSRF validation, HTTP/HTTPS availability, redirect chain, latency measurement, SSL/TLS certificate expiry & trust check, response headers, cookies, and server disclosure.
-  2. **Security Misconfiguration Detection (`/module2`)** — Missing/weak security headers (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), insecure cookie flags (`Secure`, `HttpOnly`, `SameSite`), directory listing & `.git`/`.env` exposure, OWASP Top 10 tagging, and optional **Deep Checks** (`OPTIONS`/`TRACE`, `robots.txt`, debug stack-trace probe, mixed content & SRI).
-  3. **Risk Assessment & Remediation (`/module3`)** — Deterministic weighted Risk Score (`0–100`) & Grade (`A+`–`F`), **What-If Score Simulator**, copy-ready **Nginx / Apache** config snippets, and **ReportLab PDF** (with optional custom organization branding), **JSON**, and **CSV** exports.
-- **Security Dashboard & Live Terminal (`/`)** — Chart.js severity distribution & score trend charts, live scanner console, Dark/Light theme toggle.
-- **Before vs After Scan Comparison (`/compare`)** — Side-by-side diff of any two scans showing score delta, fixed issues, remaining issues, and newly introduced issues.
-- **Batch Multi-URL Scanner (`/batch`)** — Scan up to 5 authorized URLs sequentially with a consolidated risk summary table.
+</div>
 
 ---
 
-## System Architecture
-
-![System Architecture](docs/System_Architecture_Diagram.png)
-
-## Workflow Flowchart
-
-![Workflow Flowchart](docs/System_Workflow_Flowchart.png)
+> **Authorized Use Only:** Designed strictly for authorized security auditing and academic evaluation. All probes are safe and read-only (`GET` / `OPTIONS`), protected by strict SSRF validation and mandatory user authorization confirmation.
 
 ---
 
-## Project Structure
+## ✨ Key Features
+
+| Module / Feature | Capabilities |
+| :--- | :--- |
+| **1. Configuration Analysis** (`/module1`) | URL & SSRF validation, HTTP/HTTPS availability, redirect chain tracing, 3-sample latency check, SSL/TLS certificate trust & expiry inspection, response headers & cookie collection. |
+| **2. Misconfiguration Detection** (`/module2`) | Missing/weak security headers (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), insecure cookies (`Secure`, `HttpOnly`, `SameSite`), exposed `.git` / `.env` / directory listings, OWASP Top 10:2021 tags, and opt-in **Deep Checks** (`OPTIONS`/`TRACE`, `robots.txt`, debug stack-trace probe, mixed content & SRI). |
+| **3. Risk & Remediation** (`/module3`) | Deterministic weighted **Security Score (`0–100`)** & **Grade (`A+`–`F`)**, **What-If Score Simulator**, copy-ready **Nginx / Apache / Flask / PHP** fixes, and **ReportLab PDF** (with custom org branding), **JSON**, and **CSV** exports. |
+| **Dashboard & Live Console** (`/`) | Interactive Chart.js severity distribution & score trend graphs, scan history, live terminal log, and Dark / Light theme toggle. |
+| **Before vs After Compare** (`/compare`) | Side-by-side comparison of any two scans showing score delta, fixed issues, remaining issues, and newly introduced findings. |
+| **Batch Multi-URL Scanner** (`/batch`) | Sequential scanning of up to 5 authorized URLs with progress tracking and a consolidated summary table. |
+
+---
+
+## 🏗 System Architecture
+
+<div align="center">
+  <img src="docs/System_Architecture_Diagram.png" alt="System Architecture Diagram" width="92%" />
+</div>
+
+---
+
+## 🔄 Workflow Flowchart
+
+<div align="center">
+  <img src="docs/System_Workflow_Flowchart.png" alt="System Workflow Flowchart" width="92%" />
+</div>
+
+---
+
+## 📊 Risk Scoring & Security Controls
+
+```text
+risk_points    = sum(severity_weight × confidence_factor)
+security_score = max(0, 100 - risk_points)
+
+Weights    : Critical = 25 | High = 15 | Medium = 8 | Low = 3 | Informational = 0
+Confidence : Confirmed = 1.0 | Potential = 0.5
+Grades     : A+ (95–100) | A (85–94) | B (70–84) | C (55–69) | D (40–54) | F (<40)
+```
+
+- **SSRF Protection (`scanners/url_guard.py`):** Restricts schemes to `http`/`https`, resolves DNS/IP before every request & redirect hop, and blocks private networks (`RFC1918`), loopback (in production), and cloud metadata IPs (`169.254.169.254`).
+- **Application Hardening:** Password hashing (`werkzeug.security`), CSRF token enforcement, session rotation on login, `HttpOnly` / `SameSite` session cookies, per-user scan isolation, and sliding-window rate limiting.
+
+---
+
+## 📁 Project Structure
 
 ```text
 security-misconfiguration-scanner/
-├── app.py                  # Flask application, auth, CSRF, rate limiter, REST API & exports
+├── app.py                  # Flask server, auth, CSRF, rate limiter, REST API & exports
 ├── config.py               # Environment-driven configuration & SSRF/rate-limit settings
-├── Procfile                # Production Gunicorn entrypoint for Render / cloud hosting
+├── Procfile                # Production Gunicorn entrypoint
 ├── requirements.txt        # Python dependencies (Flask, requests, reportlab, gunicorn)
-├── database/               # SQLite schema & data-access helpers
-├── modules/                # Core 3-stage pipeline engines
-├── scanners/               # Safe HTTP client, SSRF URL guard, TLS, headers, cookies, deep checks
-├── reports/                # ReportLab PDF generator
-├── templates/              # Bootstrap 5 Jinja2 HTML templates
-├── static/                 # CSS (Dark/Light themes) & JS (Chart.js, simulator, terminal)
+├── database/               # SQLite schema & data-access layer
+├── modules/                # 3-stage analysis, detection & risk engines
+├── scanners/               # HTTP client, SSRF guard, TLS, headers, cookies, deep checks
+├── reports/                # ReportLab PDF report builder
+├── templates/              # Bootstrap 5 Jinja2 templates
+├── static/                 # Dark/Light theme CSS & Chart.js/Simulator JS
 └── docs/                   # Architecture & workflow diagrams
 ```
 
 ---
 
-## Local Setup
+## 🚀 Local Setup
 
 ```bash
 git clone https://github.com/sathishr-ai/security-misconfiguration-scanner.git
@@ -67,16 +96,27 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open **http://127.0.0.1:5000** and sign in with `admin` / `Admin@123` (or override defaults via `ADMIN_USER` / `ADMIN_PASSWORD` environment variables).
+Open **http://127.0.0.1:5000** and sign in with `admin` / `Admin@123` (customizable via `ADMIN_USER` / `ADMIN_PASSWORD`), or register a new account.
 
 ---
 
-## Cloud Deployment (Render.com)
+## ☁️ Cloud Deployment (Render)
 
-1. Connect this GitHub repository to **Render** as a **Web Service**.
+1. Connect this repository to **Render** as a **Web Service**.
 2. **Build Command:** `pip install -r requirements.txt`
 3. **Start Command:** `gunicorn app:app --workers 1 --threads 4`
 4. **Environment Variables:**
    - `APP_ENV=production`
    - `SECRET_KEY=<random-32+-char-string>`
    - `ADMIN_PASSWORD=<strong-password>`
+   - `SESSION_COOKIE_SECURE=true`
+
+---
+
+## 👥 Project Team
+
+- **Sathish R** — `[192324204]`
+- **Ajith Kumar CH** — `[192324257]`
+- **Rohith A** — `[192472062]`
+
+*Department of Information Technology • ITA1439 – Ethical Hacking*
