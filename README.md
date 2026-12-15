@@ -1,9 +1,12 @@
 # Security Misconfiguration Detection & Remediation System
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?logo=render&logoColor=white)](https://security-misconfiguration-scanner.onrender.com)
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.0+-000000?logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?logo=sqlite&logoColor=white)
 ![OWASP](https://img.shields.io/badge/OWASP-Top%2010%20Aligned-red)
+
+> **Live Hosted App:** https://security-misconfiguration-scanner.onrender.com
 
 A web-based security auditing application built with **Python, Flask, SQLite, Bootstrap 5, Chart.js, and ReportLab** that analyzes authorized websites for **OWASP A05:2021 Security Misconfigurations**, computes a deterministic risk score (`0–100`, Grade `A+`–`F`), and generates copy-ready **Nginx / Apache** remediation code along with **PDF, JSON, and CSV** audit reports.
 
