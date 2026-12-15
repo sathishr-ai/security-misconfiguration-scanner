@@ -2,13 +2,9 @@
 
 <img src="docs/banner.svg" alt="SecConfig Scanner Banner" width="100%" />
 
-<br/><br/>
-
 <a href="https://security-misconfiguration-scanner.onrender.com">
   <img src="docs/live_button.svg" alt="Launch Live App" width="320" />
 </a>
-
-<br/><br/>
 
 ![Backend](https://img.shields.io/badge/BACKEND_API-RENDER_GUNICORN-10B981?style=for-the-badge&logo=render&logoColor=white)
 ![Python](https://img.shields.io/badge/PYTHON-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
@@ -16,11 +12,7 @@
 ![SQLite](https://img.shields.io/badge/DATABASE-SQLITE-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![OWASP](https://img.shields.io/badge/SECURITY-OWASP_TOP_10-DC2626?style=for-the-badge)
 
-<br/>
-
 A production-deployed, SSRF-protected web security auditing platform unifying automated configuration reconnaissance, OWASP A05:2021 misconfiguration detection, deterministic risk scoring, Before-vs-After scan comparison, and copy-ready Nginx/Apache remediation reporting.
-
-<br/>
 
 **[Open Live App](https://security-misconfiguration-scanner.onrender.com)** • [Key Features](#-key-features) • [Architecture](#-system-architecture) • [Workflow](#-workflow-flowchart) • [Quick Start](#-local-setup) • [Deployment](#-cloud-deployment-render)
 
