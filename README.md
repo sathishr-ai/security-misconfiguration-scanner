@@ -113,10 +113,6 @@ Open **http://127.0.0.1:5000** and sign in with `admin` / `Admin@123` (customiza
 
 ---
 
-## 👥 Project Team
-
-- **Sathish R** — `[192324204]`
-- **Ajith Kumar CH** — `[192324257]`
-- **Rohith A** — `[192472062]`
-
-*Department of Information Technology • ITA1439 – Ethical Hacking*
+<div align="center">
+  <sub>Developed by <b>Sathish R</b></sub>
+</div>
