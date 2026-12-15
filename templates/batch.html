@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Batch Multi-URL Scanner{% endblock %}
+{% block content %}
+<h2 class="page-title">Batch Multi-URL Security Scanner</h2>
+<p class="page-sub">Scan up to 5 authorized target URLs sequentially and view a consolidated risk comparison table.</p>
+
+<div class="panel mb-3">
+  <div class="mb-2">
+    <label class="form-label mb-0" for="batchUrls">Target URLs (one per line, max 5)</label>
+  </div>
+  <textarea class="form-control mono mb-2" id="batchUrls" rows="4" placeholder="https://example.com&#10;https://test.example.com"></textarea>
+  {% with id='batchAuth' %}{% include '_authbox.html' %}{% endwith %}
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" id="batchDeep">
+    <label class="form-check-label small text-muted" for="batchDeep">Enable Deep Checks <span class="text-cyan">(HTTP methods, robots.txt, debug trace, SRI / mixed content)</span></label>
+  </div>
+  <button class="btn btn-cyan" id="startBatchBtn"><i class="bi bi-layers-fill me-1"></i> Start Batch Scan</button>
+  <div class="progress mt-3 d-none" id="batchProgWrap" style="height: 8px; background: var(--panel-2);">
+    <div class="progress-bar bg-info" id="batchProgBar" style="width: 0%;"></div>
+  </div>
+  <div class="small text-muted mt-2" id="batchStatus"></div>
+</div>
+
+<div class="panel">
+  <h6>Batch Results</h6>
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0">
+      <thead><tr><th>Target URL</th><th>Status</th><th>Findings</th><th>Score &amp; Grade</th><th>Risk Level</th><th class="text-end">Actions</th></tr></thead>
+      <tbody id="batchRows"><tr><td colspan="6" class="text-muted">Enter URLs above and click Start Batch Scan.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+startBatchBtn.addEventListener('click', async () => {
+  const urls = batchUrls.value.split(/\r?\n/).map(u => u.trim()).filter(Boolean);
+  if (!urls.length) return toast('Enter at least one target URL.', 'warning');
+  if (urls.length > 5) return toast('Please enter at most 5 URLs per batch.', 'warning');
+  if (!batchAuth.checked) return toast('Please confirm target authorization first.', 'warning');
+
+  setBusy(startBatchBtn, true, 'Scanning batch...');
+  batchProgWrap.classList.remove('d-none');
+  batchProgBar.style.width = '0%';
+  batchRows.innerHTML = '';
+  Terminal.open();
+  Terminal.setStatus('SCANNING', 'scanning');
+
+  for (let i = 0; i < urls.length; i++) {
+    const url = urls[i];
+    batchStatus.textContent = `Scanning ${i + 1} of ${urls.length}: ${url}`;
+    Terminal.log('BATCH', `[${i + 1}/${urls.length}] Running full scan on ${url}`, 'term-tag-init');
+    try {
+      const r = await api('/api/scan/full', {
+        method: 'POST',
+        body: { url, authorized: true, deep_scan: batchDeep.checked }
+      });
+      const risk = r.risk || {};
+      batchRows.innerHTML += `<tr>
+        <td class="mono">${esc(url)}</td>
+        <td><span class="badge text-bg-success">completed</span></td>
+        <td>${esc(risk.total ?? '-')}</td>
+        <td>${esc(risk.security_score ?? '-')} ${gradeBadge(risk.security_score)}</td>
+        <td>${levelSpan(risk.risk_level || 'Low')}</td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-cyan" href="/scan/${r.scan_id}">View</a>
+          <a class="btn btn-sm btn-cyan" href="/scans/${r.scan_id}/report.pdf">PDF</a>
+        </td>
+      </tr>`;
+    } catch (err) {
+      Terminal.log('ERROR', `Batch item failed (${url}): ${err.message}`, 'term-tag-crit');
+      batchRows.innerHTML += `<tr>
+        <td class="mono">${esc(url)}</td>
+        <td><span class="badge text-bg-danger">failed</span></td>
+        <td colspan="4" class="text-danger small">${esc(err.message)}</td>
+      </tr>`;
+    }
+    batchProgBar.style.width = `${Math.round(((i + 1) / urls.length) * 100)}%`;
+  }
+
+  Terminal.setStatus('COMPLETE', 'complete');
+  batchStatus.textContent = `Batch finished (${urls.length} target${urls.length > 1 ? 's' : ''}).`;
+  setBusy(startBatchBtn, false);
+});
+</script>
+{% endblock %}

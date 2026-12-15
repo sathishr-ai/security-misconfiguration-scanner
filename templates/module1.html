@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Website Configuration Analysis{% endblock %}
+{% block content %}
+<h2 class="page-title">Website Configuration Analysis</h2>
+<p class="page-sub">Validates the URL, checks HTTP/HTTPS availability and response time, inspects the TLS certificate and collects headers and cookies. Results are saved and passed to Vulnerability Detection.</p>
+<div class="panel mb-3">
+  <form id="scanForm" novalidate>
+    <div class="mb-2">
+      <label class="form-label mb-0" for="url">Website URL</label>
+    </div>
+    <div class="input-group mb-3"><span class="input-group-text bg-transparent text-info border-secondary"><i class="bi bi-link-45deg"></i></span>
+      <input class="form-control" id="url" placeholder="https://example.com" maxlength="2048" required></div>
+    {% with id='auth' %}{% include '_authbox.html' %}{% endwith %}
+    <div class="d-flex gap-2 align-items-center"><button class="btn btn-cyan" id="runBtn" type="submit"><i class="bi bi-search"></i> Analyze configuration</button>
+      <span class="text-muted small">Safe GET requests only, rate-limited, with SSRF protection.</span></div>
+  </form>
+</div>
+<div id="statusBox"></div>
+<div id="result"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+scanForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!auth.checked) { statusBox.innerHTML = alertBox('Please tick the authorization confirmation first.', 'warning'); return; }
+  if (!url.value.trim()) { statusBox.innerHTML = alertBox('Please enter a website URL.', 'warning'); return; }
+  setBusy(runBtn, true, 'Analyzing...'); result.innerHTML = ''; statusBox.innerHTML = `<div class="panel">${spinner('Connecting, measuring response time and inspecting TLS. This can take up to a minute...')}</div>`;
+  Terminal.simulateScan(url.value);
+  try {
+    const r = await api('/api/module1/scan', { method: 'POST', body: { url: url.value, authorized: auth.checked } });
+    if (!r.reachable) {
+      Terminal.log('WARN', `Target not reachable: ${r.error}`, 'term-tag-warn');
+      statusBox.innerHTML = alertBox(`Scan #${r.scan_id}: ${r.error}`, 'warning');
+    } else {
+      Terminal.log('HTTP', `HTTP Response: ${r.config.connectivity.primary.status} ${r.config.connectivity.primary.reason || ''}`, 'term-tag-http');
+      Terminal.log('HEADERS', `Collected ${Object.keys(r.config.headers || {}).length} response headers.`, 'term-tag-headers');
+      Terminal.setStatus('COMPLETE', 'complete');
+      statusBox.innerHTML = `<div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0"><span>Scan #${r.scan_id} saved. Configuration data is ready for Detection.</span><a class="btn btn-sm btn-cyan" href="/module2?scan=${r.scan_id}">Continue to Vulnerability Detection <i class="bi bi-arrow-right"></i></a></div>`;
+    }
+    result.innerHTML = `<div class="mt-3">${renderConfig(r.config)}</div>`;
+  } catch (err) {
+    Terminal.log('ERROR', err.message, 'term-tag-crit');
+    statusBox.innerHTML = alertBox(err.message);
+  }
+  setBusy(runBtn, false);
+});
+</script>
+{% endblock %}

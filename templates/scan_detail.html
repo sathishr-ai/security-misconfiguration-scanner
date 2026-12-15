@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Scan #{{ scan_id }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h2 class="page-title mb-0">Scan #{{ scan_id }}</h2><div class="page-sub mono" id="meta">Loading...</div></div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <input type="text" class="form-control form-control-sm" id="orgInput" placeholder="PDF Org / Client (optional)" style="width:190px">
+    <a class="btn btn-cyan disabled" id="pdfBtn" href="#"><i class="bi bi-file-earmark-pdf"></i> Download PDF</a>
+    <a class="btn btn-outline-cyan disabled" id="jsonBtn" href="#"><i class="bi bi-filetype-json"></i> JSON</a>
+    <a class="btn btn-outline-cyan disabled" id="csvBtn" href="#"><i class="bi bi-filetype-csv"></i> CSV</a>
+    <a class="btn btn-outline-cyan" href="{{ url_for('history') }}">Back to history</a>
+  </div>
+</div>
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#t1" type="button">Configuration Telemetry</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t2" type="button">Vulnerability Findings</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t3" id="tab3" type="button">Risk Assessment &amp; Remediation</button></li>
+</ul>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="t1"></div><div class="tab-pane fade" id="t2"></div><div class="tab-pane fade" id="t3"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(async () => {
+  const full = await api('/api/scans/{{ scan_id }}'); const s = full.scan;
+  meta.innerHTML = `${esc(s.target_url)} &bull; ${fmtDate(s.created_at)} UTC &bull; ${statusBadge(s.status)}`;
+  t1.innerHTML = full.config ? renderConfig(full.config) : alertBox(s.error || 'Configuration analysis has not completed.', 'warning');
+  t2.innerHTML = full.findings.length || ['detection_done', 'completed'].includes(s.status) ? renderFindings(full.findings) : `<div class="panel">Vulnerability detection has not been run. <a href="/module2?scan=${s.id}">Run Detection now</a>.</div>`;
+  if (full.risk) { const r = renderRisk(full.risk, 'sd'); t3.innerHTML = r.html;
+    const updatePdfHref = () => {
+      const org = orgInput.value.trim();
+      pdfBtn.href = `/scans/${s.id}/report.pdf` + (org ? `?org=${encodeURIComponent(org)}` : '');
+    };
+    updatePdfHref();
+    orgInput.addEventListener('input', updatePdfHref);
+    pdfBtn.classList.remove('disabled');
+    jsonBtn.href = `/scans/${s.id}/report.json`; jsonBtn.classList.remove('disabled');
+    csvBtn.href = `/scans/${s.id}/report.csv`; csvBtn.classList.remove('disabled');
+    document.getElementById('tab3').addEventListener('shown.bs.tab', () => r.draw()); }
+  else t3.innerHTML = `<div class="panel">Risk assessment has not been run. <a href="/module3?scan=${s.id}">Run Risk Assessment</a>.</div>`;
+})().catch(e => { meta.textContent = e.message; toast(e.message, 'danger'); });
+</script>
+{% endblock %}

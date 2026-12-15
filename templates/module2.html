@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Security Misconfiguration Detection{% endblock %}
+{% block content %}
+<h2 class="page-title">Security Misconfiguration Detection</h2>
+<p class="page-sub">Analyzes configuration reconnaissance telemetry, classifies header, cookie, TLS and disclosure vulnerabilities, and runs safe read-only directory-listing and exposed-file checks. Every finding carries evidence and a Confirmed/Potential label.</p>
+<div class="panel mb-3">
+  <label class="form-label" for="scanSelect">Select a completed configuration scan</label>
+  <div class="row g-2"><div class="col-md-8"><select class="form-select" id="scanSelect"><option value="">Loading scans...</option></select></div>
+    <div class="col-md-4 d-grid"><button class="btn btn-cyan" id="runBtn" disabled><i class="bi bi-shield-exclamation"></i> Run detection</button></div></div>
+  <div class="form-check mt-2">
+    <input class="form-check-input" type="checkbox" id="deepCheck">
+    <label class="form-check-label small text-muted" for="deepCheck">Enable Deep Checks <span class="text-cyan">(HTTP methods, robots.txt, debug trace, SRI / mixed content)</span></label>
+  </div>
+  <div id="m1summary" class="mt-3"></div>
+</div>
+<div id="statusBox"></div>
+<div id="result"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const preset = new URLSearchParams(location.search).get('scan');
+async function loadScans() {
+  const { scans } = await api('/api/scans?min_stage=config_done');
+  scanSelect.innerHTML = '<option value="">-- choose a scan --</option>' + scans.map(s => `<option value="${s.id}">#${s.id} - ${esc(s.target_url)} (${esc(s.status.replace('_', ' '))})</option>`).join('');
+  if (!scans.length) scanSelect.innerHTML = '<option value="">No scans available - run Configuration Analysis first</option>';
+  if (preset && scans.some(s => String(s.id) === preset)) { scanSelect.value = preset; await onSelect(); }
+}
+async function onSelect() {
+  result.innerHTML = ''; statusBox.innerHTML = ''; runBtn.disabled = !scanSelect.value; m1summary.innerHTML = '';
+  if (!scanSelect.value) return;
+  const full = await api('/api/scans/' + scanSelect.value);
+  const c = full.config;
+  m1summary.innerHTML = `<div class="small text-muted">Configuration telemetry: HTTP ${esc(c.connectivity.primary.status)}, HTTPS ${c.connectivity.https.available === true ? 'available' : c.connectivity.https.available === false ? 'unavailable' : 'not tested'}, ${c.missing_headers.length} missing security headers, ${c.cookies.length} cookies, ${c.weaknesses.length} weaknesses noted. <a href="/scan/${full.scan.id}">Open full reconnaissance report</a></div>`;
+  if (full.findings.length) show(full.findings, null, full.scan.id, true);
+}
+function show(findings, meta, id, cached) {
+  statusBox.innerHTML = `<div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2"><span>${findings.length} finding(s) ${cached ? 'stored for' : 'detected and saved for'} scan #${id}.</span><a class="btn btn-sm btn-cyan" href="/module3?scan=${id}">Continue to Risk Assessment <i class="bi bi-arrow-right"></i></a></div>`;
+  result.innerHTML = renderFindings(findings, meta);
+}
+scanSelect.addEventListener('change', () => onSelect().catch(e => toast(e.message, 'danger')));
+runBtn.addEventListener('click', async () => {
+  setBusy(runBtn, true, 'Detecting...'); result.innerHTML = ''; statusBox.innerHTML = `<div class="panel">${spinner('Analysing configuration data and probing common paths (rate-limited)...')}</div>`;
+  Terminal.open();
+  Terminal.setStatus('SCANNING', 'scanning');
+  Terminal.log('M2_START', `Analyzing configuration telemetry for scan #${scanSelect.value}...`, 'term-tag-init');
+  Terminal.log('FUZZ_PATHS', 'Probing directory listings and sensitive files (rate-limited)...', 'term-tag-probe');
+  try {
+    const r = await api('/api/module2/detect', { method: 'POST', body: { scan_id: Number(scanSelect.value), deep_scan: deepCheck.checked } });
+    Terminal.log('FINDINGS', `Detection completed: ${r.findings.length} misconfigurations detected.`, r.findings.length ? 'term-tag-warn' : 'term-tag-done');
+    Terminal.setStatus('COMPLETE', 'complete');
+    show(r.findings, r.meta, r.scan_id, false);
+  } catch (err) {
+    Terminal.log('ERROR', err.message, 'term-tag-crit');
+    statusBox.innerHTML = alertBox(err.message);
+  }
+  setBusy(runBtn, false);
+});
+loadScans().catch(e => toast(e.message, 'danger'));
+</script>
+{% endblock %}

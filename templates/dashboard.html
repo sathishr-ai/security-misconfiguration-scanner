@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="page-title">Security Dashboard</h2>
+<p class="page-sub">Live statistics computed from your stored scans.</p>
+<div class="row g-3 mb-3" id="cards">
+  <div class="col-6 col-lg-2"><div class="stat-card"><div class="label">Total scans</div><div class="value" id="cScans">-</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card"><div class="label">Vulnerabilities</div><div class="value" id="cVulns">-</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card accent-crit"><div class="label">Critical issues</div><div class="value" id="cCrit">-</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card accent-high"><div class="label">High-risk issues</div><div class="value" id="cHigh">-</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card accent-cyan"><div class="label">Avg security score</div><div class="value" id="cScore">-</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card accent-cyan"><div class="label">Latest score</div><div class="value" id="cLatest">-</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="panel h-100"><h6>Vulnerability distribution</h6><div class="chart-box"><canvas id="distChart"></canvas></div><div id="distEmpty" class="text-muted small d-none">No findings yet. Run a scan to populate this chart.</div></div></div>
+  <div class="col-lg-7"><div class="panel h-100"><h6>Security score trend (last 10 assessed scans)</h6><div class="chart-box"><canvas id="trendChart"></canvas></div><div id="trendEmpty" class="text-muted small d-none">No completed assessments yet.</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="panel h-100"><div class="d-flex justify-content-between"><h6>Recent scan history</h6><a href="{{ url_for('history') }}" class="small">View all</a></div>
+    <div class="table-responsive"><table class="table table-hover table-sm"><thead><tr><th>ID</th><th>Target</th><th>Status</th><th>Findings</th><th>Score</th><th></th></tr></thead><tbody id="recent"><tr><td colspan="6" class="text-muted">Loading...</td></tr></tbody></table></div></div></div>
+  <div class="col-lg-5"><div class="panel h-100">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0">Comprehensive Security Scan (Full Pipeline)</h6>
+    </div>
+    <form id="quickForm"><div class="mb-2"><input class="form-control" id="quickUrl" placeholder="https://example.com" required></div>
+      {% with id='quickAuth' %}{% include '_authbox.html' %}{% endwith %}
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="quickDeep">
+        <label class="form-check-label small text-muted" for="quickDeep">Enable Deep Checks <span class="text-cyan">(HTTP methods, robots.txt, debug trace, SRI)</span></label>
+      </div>
+      <button class="btn btn-cyan w-100" id="quickBtn" type="submit"><i class="bi bi-lightning-charge"></i> Run full scan</button></form>
+    <div id="quickMsg" class="mt-3"></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function load() {
+  const d = await api('/api/dashboard');
+  cScans.textContent = d.total_scans; cVulns.textContent = d.total_vulnerabilities; cCrit.textContent = d.critical; cHigh.textContent = d.high;
+  cScore.textContent = d.average_score ?? 'n/a'; cLatest.textContent = d.latest_score ?? 'n/a';
+  const total = Object.values(d.severity).reduce((a, b) => a + b, 0);
+  document.getElementById('distEmpty').classList.toggle('d-none', total > 0);
+  if (total) makeChart('distChart', { type: 'doughnut', data: { labels: SEVERITIES, datasets: [{ data: SEVERITIES.map(s => d.severity[s]), backgroundColor: SEVERITIES.map(s => SEV_COLOR[s]), borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right' } } } });
+  document.getElementById('trendEmpty').classList.toggle('d-none', d.trend.length > 0);
+  if (d.trend.length) makeChart('trendChart', { type: 'line', data: { labels: d.trend.map(t => '#' + t.scan_id), datasets: [{ label: 'Security score', data: d.trend.map(t => t.security_score), borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,.15)', fill: true, tension: .3, pointRadius: 4 }] }, options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } }, plugins: { legend: { display: false } } } });
+  recent.innerHTML = d.recent.length ? d.recent.map(s => `<tr><td>#${s.id}</td><td class="mono">${esc(s.target_url)}</td><td>${statusBadge(s.status)}</td><td>${s.finding_count}</td><td>${s.security_score ?? '-'}</td><td><a class="btn btn-sm btn-outline-cyan" href="/scan/${s.id}">View</a></td></tr>`).join('') : '<tr><td colspan="6" class="text-muted">No scans yet.</td></tr>';
+}
+quickForm.addEventListener('submit', async (e) => {
+  e.preventDefault(); const btn = quickBtn; setBusy(btn, true, 'Scanning...');
+  quickMsg.innerHTML = spinner('Running configuration analysis, detection and risk assessment...');
+  Terminal.simulateScan(quickUrl.value);
+  try {
+    const r = await api('/api/scan/full', { method: 'POST', body: { url: quickUrl.value, authorized: quickAuth.checked, deep_scan: quickDeep.checked } });
+    Terminal.completeScan(r.findings_count ?? 'analyzed', r.security_score ?? 'computed');
+    window.location = '/scan/' + r.scan_id;
+  } catch (err) {
+    Terminal.log('ERROR', err.message, 'term-tag-crit');
+    Terminal.setStatus('FAILED', 'idle');
+    quickMsg.innerHTML = alertBox(err.message);
+    if (err.data && err.data.scan_id) quickMsg.innerHTML += `<a class="d-block mt-2" href="/scan/${err.data.scan_id}">Open partial scan #${err.data.scan_id}</a>`;
+    setBusy(btn, false);
+  }
+});
+load().catch(e => toast(e.message, 'danger'));
+</script>
+{% endblock %}

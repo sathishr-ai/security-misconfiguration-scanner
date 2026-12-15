@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h2 class="page-title mb-0">PDF Reports</h2>
+    <p class="page-sub mb-0">Reports contain website details, scan date/time, TLS summary, findings with severity and evidence, the risk score and prioritised remediation.</p>
+  </div>
+  <div>
+    <label class="form-label small text-muted mb-1" for="orgBrand">Custom PDF Branding (optional)</label>
+    <input type="text" class="form-control form-control-sm" id="orgBrand" placeholder="Organization / Department Name" style="width:240px">
+  </div>
+</div>
+<div class="panel"><div class="table-responsive"><table class="table table-hover"><thead><tr><th>Scan</th><th>Target</th><th>Date (UTC)</th><th>Score</th><th>Risk</th><th class="text-end">Report</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="text-muted">Loading...</td></tr></tbody></table></div></div>
+<div class="panel mt-3" id="pending" style="display:none"><h6>Not ready yet</h6><div id="pendingList" class="small"></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(async () => {
+  const { scans } = await api('/api/scans');
+  const done = scans.filter(s => s.status === 'completed'), todo = scans.filter(s => ['config_done', 'detection_done'].includes(s.status));
+  rows.innerHTML = done.length ? done.map(s => `<tr><td>#${s.id}</td><td class="mono">${esc(s.target_url)}</td><td>${fmtDate(s.created_at)}</td><td>${s.security_score} ${gradeBadge(s.security_score)}</td><td>${levelSpan(s.risk_level)}</td>
+    <td class="text-end"><div class="btn-group btn-group-sm"><a class="btn btn-cyan pdf-dl-link" data-scan-id="${s.id}" href="/scans/${s.id}/report.pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a><a class="btn btn-outline-cyan" href="/scans/${s.id}/report.json" title="Export JSON">JSON</a><a class="btn btn-outline-cyan" href="/scans/${s.id}/report.csv" title="Export CSV">CSV</a></div></td></tr>`).join('') : '<tr><td colspan="6" class="text-muted">No completed assessments yet. Complete Risk Assessment for a scan to generate its report.</td></tr>';
+  orgBrand.addEventListener('input', () => {
+    const org = orgBrand.value.trim();
+    document.querySelectorAll('.pdf-dl-link').forEach(a => {
+      a.href = `/scans/${a.dataset.scanId}/report.pdf` + (org ? `?org=${encodeURIComponent(org)}` : '');
+    });
+  });
+  if (todo.length) { pending.style.display = ''; pendingList.innerHTML = todo.map(s => `<div class="mb-1">#${s.id} <span class="mono">${esc(s.target_url)}</span> &ndash; next step: <a href="/${s.status === 'config_done' ? 'module2' : 'module3'}?scan=${s.id}">${s.status === 'config_done' ? 'Run Vulnerability Detection' : 'Run Risk Assessment'}</a></div>`).join(''); }
+})().catch(e => toast(e.message, 'danger'));
+</script>
+{% endblock %}

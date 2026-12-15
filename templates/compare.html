@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Scan Comparison{% endblock %}
+{% block content %}
+<h2 class="page-title">Before vs After Scan Comparison</h2>
+<p class="page-sub">Compare any two completed scans side by side to measure remediation progress, score delta, fixed vulnerabilities and remaining issues.</p>
+
+<div class="panel mb-3">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label" for="scanA">Baseline Scan (Before)</label>
+      <select class="form-select" id="scanA"><option value="">Loading scans...</option></select>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label" for="scanB">Comparison Scan (After)</label>
+      <select class="form-select" id="scanB"><option value="">Loading scans...</option></select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button class="btn btn-cyan" id="compareBtn" disabled><i class="bi bi-layout-split"></i> Compare</button>
+    </div>
+  </div>
+</div>
+
+<div id="compareOut"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function initCompare() {
+  const { scans } = await api('/api/scans?min_stage=completed');
+  if (scans.length < 2) {
+    const msg = scans.length === 0
+      ? 'No completed scans yet. Run at least two full scans to compare them.'
+      : 'Only 1 completed scan found. Run one more full scan to unlock side-by-side comparison.';
+    scanA.innerHTML = '<option value="">Need at least 2 completed scans</option>';
+    scanB.innerHTML = '<option value="">Need at least 2 completed scans</option>';
+    compareOut.innerHTML = `<div class="panel text-muted">${msg}</div>`;
+    return;
+  }
+  const opts = scans.map(s => `<option value="${s.id}">#${s.id} &ndash; ${esc(s.target_url)} (Score: ${s.security_score}/100, ${s.finding_count} findings)</option>`).join('');
+  scanA.innerHTML = opts;
+  scanB.innerHTML = opts;
+  scanA.value = String(scans[scans.length - 1].id);
+  scanB.value = String(scans[0].id);
+  compareBtn.disabled = false;
+  await runCompare();
+}
+
+function findingKey(f) {
+  return `${f.code}::${f.affected || ''}`;
+}
+
+async function runCompare() {
+  if (!scanA.value || !scanB.value) return;
+  if (scanA.value === scanB.value) {
+    compareOut.innerHTML = alertBox('Select two different scans to compare.', 'warning');
+    return;
+  }
+  compareOut.innerHTML = spinner('Loading scan telemetry for comparison...');
+  const [a, b] = await Promise.all([api('/api/scans/' + scanA.value), api('/api/scans/' + scanB.value)]);
+  const scoreA = a.risk?.security_score ?? 0;
+  const scoreB = b.risk?.security_score ?? 0;
+  const delta = scoreB - scoreA;
+  const deltaStr = delta > 0 ? `+${delta}` : `${delta}`;
+  const deltaCls = delta > 0 ? 'st-ok' : delta < 0 ? 'st-bad' : 'text-muted';
+
+  const mapA = new Map((a.findings || []).map(f => [findingKey(f), f]));
+  const mapB = new Map((b.findings || []).map(f => [findingKey(f), f]));
+
+  const fixed = [...mapA.entries()].filter(([k]) => !mapB.has(k)).map(([, f]) => f);
+  const introduced = [...mapB.entries()].filter(([k]) => !mapA.has(k)).map(([, f]) => f);
+  const remaining = [...mapB.entries()].filter(([k]) => mapA.has(k)).map(([, f]) => f);
+
+  const renderRows = (list, emptyText) => list.length
+    ? list.map(f => `<tr><td class="mono">${esc(f.code)}</td><td>${sevBadge(f.severity)}</td><td>${esc(f.title)}</td><td class="mono">${esc(f.affected)}</td></tr>`).join('')
+    : `<tr><td colspan="4" class="text-muted">${esc(emptyText)}</td></tr>`;
+
+  compareOut.innerHTML = `
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><div class="stat-card"><div class="label">Baseline (#${a.scan.id})</div><div class="value">${scoreA} ${gradeBadge(scoreA)}</div><div class="small text-muted mono text-truncate">${esc(a.scan.target_url)}</div></div></div>
+      <div class="col-md-3"><div class="stat-card"><div class="label">Comparison (#${b.scan.id})</div><div class="value">${scoreB} ${gradeBadge(scoreB)}</div><div class="small text-muted mono text-truncate">${esc(b.scan.target_url)}</div></div></div>
+      <div class="col-md-2"><div class="stat-card accent-cyan"><div class="label">Score Delta</div><div class="value ${deltaCls}">${deltaStr}</div><div class="small text-muted">${delta >= 0 ? 'Improvement' : 'Regression'}</div></div></div>
+      <div class="col-md-2"><div class="stat-card"><div class="label">Fixed Issues</div><div class="value st-ok">${fixed.length}</div></div></div>
+      <div class="col-md-2"><div class="stat-card accent-high"><div class="label">Remaining / New</div><div class="value">${remaining.length} / ${introduced.length}</div></div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-12">
+        <div class="panel">
+          <h6 class="st-ok"><i class="bi bi-check-circle me-1"></i> Fixed / Resolved in Scan #${b.scan.id} (${fixed.length})</h6>
+          <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Code</th><th>Severity</th><th>Finding</th><th>Affected</th></tr></thead><tbody>${renderRows(fixed, 'No resolved findings between these two scans.')}</tbody></table></div>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="panel">
+          <h6 class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i> Remaining in Both Scans (${remaining.length})</h6>
+          <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Code</th><th>Severity</th><th>Finding</th><th>Affected</th></tr></thead><tbody>${renderRows(remaining, 'No overlapping findings.')}</tbody></table></div>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="panel">
+          <h6 class="st-bad"><i class="bi bi-plus-circle me-1"></i> Newly Appeared in Scan #${b.scan.id} (${introduced.length})</h6>
+          <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Code</th><th>Severity</th><th>Finding</th><th>Affected</th></tr></thead><tbody>${renderRows(introduced, 'No new issues introduced.')}</tbody></table></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+compareBtn.addEventListener('click', () => runCompare().catch(e => toast(e.message, 'danger')));
+initCompare().catch(e => toast(e.message, 'danger'));
+</script>
+{% endblock %}

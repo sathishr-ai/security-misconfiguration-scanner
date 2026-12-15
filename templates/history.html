@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Scan History{% endblock %}
+{% block content %}
+<h2 class="page-title">Scan History</h2>
+<p class="page-sub">Every scan is stored permanently. Open a scan to review its full results or download the PDF.</p>
+<div class="panel">
+  <div class="row g-2 mb-3"><div class="col-md-5"><input class="form-control" id="q" placeholder="Filter by URL or status..."></div></div>
+  <div class="table-responsive"><table class="table table-hover"><thead><tr><th>ID</th><th>Target</th><th>Date (UTC)</th><th>Status</th><th>Findings</th><th>Score</th><th>Risk</th><th class="text-end">Actions</th></tr></thead><tbody id="rows"><tr><td colspan="8" class="text-muted">Loading...</td></tr></tbody></table></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let all = [];
+function draw() {
+  const t = q.value.toLowerCase();
+  const list = all.filter(s => !t || s.target_url.toLowerCase().includes(t) || s.status.includes(t));
+  rows.innerHTML = list.length ? list.map(s => `<tr><td>#${s.id}</td><td class="mono">${esc(s.target_url)}</td><td>${fmtDate(s.created_at)}</td><td>${statusBadge(s.status)}</td><td>${s.finding_count}</td><td>${s.security_score ?? '-'}</td><td>${s.risk_level ? levelSpan(s.risk_level) : '-'}</td>
+    <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-cyan" href="/scan/${s.id}">View</a>
+    ${s.status === 'completed' ? `<a class="btn btn-sm btn-outline-cyan" href="/scans/${s.id}/report.pdf"><i class="bi bi-download"></i> PDF</a>` : ''}
+    <button class="btn btn-sm btn-outline-danger" data-del="${s.id}"><i class="bi bi-trash"></i></button></td></tr>`).join('') : '<tr><td colspan="8" class="text-muted">No scans found.</td></tr>';
+}
+async function load() { all = (await api('/api/scans')).scans; draw(); }
+q.addEventListener('input', draw);
+rows.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  if (!confirm(`Delete scan #${b.dataset.del} and all of its results?`)) return;
+  try { await api('/api/scans/' + b.dataset.del, { method: 'DELETE' }); toast('Scan deleted', 'success'); await load(); } catch (err) { toast(err.message, 'danger'); }
+});
+load().catch(e => toast(e.message, 'danger'));
+</script>
+{% endblock %}

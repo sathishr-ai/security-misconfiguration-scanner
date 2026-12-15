@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Risk Assessment &amp; Remediation{% endblock %}
+{% block content %}
+<h2 class="page-title">Risk Assessment &amp; Remediation</h2>
+<p class="page-sub">Converts detected security findings into a weighted risk score, executive metrics, a prioritised remediation plan and a downloadable PDF audit report.</p>
+<div class="panel mb-3">
+  <label class="form-label" for="scanSelect">Select a completed detection scan</label>
+  <div class="row g-2"><div class="col-md-5"><select class="form-select" id="scanSelect"><option value="">Loading scans...</option></select></div>
+    <div class="col-md-3 d-grid"><button class="btn btn-cyan" id="runBtn" disabled><i class="bi bi-calculator"></i> Run risk assessment</button></div>
+    <div class="col-md-2 d-grid"><a class="btn btn-outline-cyan disabled" id="pdfBtn"><i class="bi bi-file-earmark-pdf"></i> PDF</a></div>
+    <div class="col-md-1 d-grid"><a class="btn btn-outline-cyan disabled" id="jsonBtn" title="Export JSON"><i class="bi bi-filetype-json"></i></a></div>
+    <div class="col-md-1 d-grid"><a class="btn btn-outline-cyan disabled" id="csvBtn" title="Export CSV"><i class="bi bi-filetype-csv"></i></a></div></div>
+</div>
+<div id="statusBox"></div>
+<div id="result"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const preset = new URLSearchParams(location.search).get('scan');
+function show(risk, id) {
+  const r = renderRisk(risk, 'm3'); result.innerHTML = r.html; r.draw();
+  pdfBtn.href = `/scans/${id}/report.pdf`; pdfBtn.classList.remove('disabled');
+  jsonBtn.href = `/scans/${id}/report.json`; jsonBtn.classList.remove('disabled');
+  csvBtn.href = `/scans/${id}/report.csv`; csvBtn.classList.remove('disabled');
+  statusBox.innerHTML = `<div class="alert alert-success mb-3">Risk assessment for scan #${id} is saved. <a href="/scan/${id}">Open full scan report</a></div>`;
+}
+async function loadScans() {
+  const { scans } = await api('/api/scans?min_stage=detection_done');
+  scanSelect.innerHTML = scans.length ? '<option value="">-- choose a scan --</option>' + scans.map(s => `<option value="${s.id}">#${s.id} - ${esc(s.target_url)} (${s.finding_count} findings${s.security_score != null ? ', score ' + s.security_score : ''})</option>`).join('') : '<option value="">No scans available - run Vulnerability Detection first</option>';
+  if (preset && scans.some(s => String(s.id) === preset)) { scanSelect.value = preset; await onSelect(); }
+}
+async function onSelect() {
+  result.innerHTML = ''; statusBox.innerHTML = ''; pdfBtn.classList.add('disabled'); jsonBtn.classList.add('disabled'); csvBtn.classList.add('disabled'); runBtn.disabled = !scanSelect.value;
+  if (!scanSelect.value) return;
+  const full = await api('/api/scans/' + scanSelect.value);
+  if (full.risk) show(full.risk, full.scan.id);
+}
+scanSelect.addEventListener('change', () => onSelect().catch(e => toast(e.message, 'danger')));
+runBtn.addEventListener('click', async () => {
+  setBusy(runBtn, true, 'Assessing...');
+  Terminal.open();
+  Terminal.setStatus('CALCULATING', 'scanning');
+  Terminal.log('M3_RISK', `Calculating CVSS-aligned risk score for scan #${scanSelect.value}...`, 'term-tag-init');
+  try {
+    const r = await api('/api/module3/assess', { method: 'POST', body: { scan_id: Number(scanSelect.value) } });
+    Terminal.log('SCORE', `Security score: ${r.risk.security_score}/100 (${r.risk.risk_level} Risk Level)`, 'term-tag-done');
+    Terminal.setStatus('COMPLETE', 'complete');
+    show(r.risk, r.scan_id);
+    loadScans().then(() => { scanSelect.value = r.scan_id; });
+  } catch (err) {
+    Terminal.log('ERROR', err.message, 'term-tag-crit');
+    statusBox.innerHTML = alertBox(err.message);
+  }
+  setBusy(runBtn, false);
+});
+loadScans().catch(e => toast(e.message, 'danger'));
+</script>
+{% endblock %}
